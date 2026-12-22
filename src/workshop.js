@@ -49,6 +49,9 @@ export class WorkshopRenderer {
     this.drawLuminousFloor(ctx, width, height, cx, cy, heatNorm);
 
     // 4. Background rotating Aperture Machinery & Interconnected Gears
+    if (state.forgedCount >= 1) {
+      this.drawHighPressureMachinery(ctx, width, height, cx, cy, heatNorm);
+    }
     this.drawGears(ctx, cx, cy - 20);
     this.drawApertureMachinery(ctx, cx, cy, heatNorm, state.combo);
 
@@ -198,6 +201,49 @@ export class WorkshopRenderer {
       ctx.lineTo(width, y);
       ctx.stroke();
     }
+
+    ctx.restore();
+  }
+
+  drawHighPressureMachinery(ctx, width, height, cx, cy, heatNorm) {
+    ctx.save();
+
+    // 1. Moving overhead gantry crane silhouette
+    const gantryX = cx + Math.sin(this.time * 0.45) * (width * 0.22);
+    ctx.fillStyle = 'rgba(12, 16, 32, 0.85)';
+    ctx.fillRect(gantryX - 70, 54, 140, 26);
+    ctx.strokeStyle = 'rgba(168, 85, 247, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(gantryX - 70, 54, 140, 26);
+
+    // 2. Massive flanking hydraulic press pistons
+    const pistonOffset = Math.sin(this.time * 2.2) * 18;
+    [-255, 255].forEach((px) => {
+      ctx.fillStyle = '#0c1222';
+      ctx.strokeStyle = '#a855f7';
+      ctx.lineWidth = 2;
+      ctx.fillRect(cx + px - 24, 54, 48, 85 + pistonOffset);
+      ctx.strokeRect(cx + px - 24, 54, 48, 85 + pistonOffset);
+
+      // Cyan energy channel on piston
+      ctx.shadowColor = '#00f0ff';
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = '#00f0ff';
+      ctx.fillRect(cx + px - 3, 64, 6, 65 + pistonOffset);
+      ctx.shadowBlur = 0;
+    });
+
+    // 3. Large outer rotating electric-purple aperture ring
+    ctx.save();
+    ctx.translate(cx, cy - 20);
+    ctx.rotate(-this.time * (0.35 + heatNorm * 0.3));
+    ctx.strokeStyle = 'rgba(168, 85, 247, 0.32)';
+    ctx.lineWidth = 10;
+    ctx.setLineDash([54, 24]);
+    ctx.beginPath();
+    ctx.arc(0, 0, 255, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
 
     ctx.restore();
   }
