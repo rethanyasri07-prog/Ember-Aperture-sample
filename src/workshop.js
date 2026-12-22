@@ -3,10 +3,29 @@
 export class WorkshopRenderer {
   constructor() {
     this.time = 0;
+    this.gears = [
+      { id: 'leftDrive', dx: -215, dy: -45, r: 44, teeth: 12, angle: 0, vel: 0.4, ratio: 1.0, color: '#ff8c24' },
+      { id: 'leftIdler', dx: -158, dy: -115, r: 30, teeth: 8, angle: 0, vel: -0.6, ratio: -1.45, color: '#00f0ff' },
+      { id: 'rightIdler', dx: 158, dy: -115, r: 30, teeth: 8, angle: 0, vel: -0.6, ratio: -1.45, color: '#00f0ff' },
+      { id: 'rightDrive', dx: 215, dy: -45, r: 44, teeth: 12, angle: 0, vel: 0.4, ratio: 1.0, color: '#a855f7' },
+    ];
+    this.ringMomentum = 0;
+  }
+
+  applyMomentum(impulse) {
+    this.ringMomentum = Math.max(-6, Math.min(6, this.ringMomentum + impulse));
   }
 
   update(dt) {
     this.time += dt;
+    // Decay extra momentum smoothly toward ambient idle
+    this.ringMomentum *= Math.pow(0.18, dt);
+
+    for (const g of this.gears) {
+      const targetVel = 0.35 * Math.sign(g.ratio) + this.ringMomentum * g.ratio;
+      g.vel += (targetVel - g.vel) * Math.min(1, dt * 8);
+      g.angle += g.vel * dt;
+    }
   }
 
   draw(ctx, width, height, state) {
@@ -29,7 +48,8 @@ export class WorkshopRenderer {
     // 3. Luminous perspective floor
     this.drawLuminousFloor(ctx, width, height, cx, cy, heatNorm);
 
-    // 4. Background rotating Aperture Machinery
+    // 4. Background rotating Aperture Machinery & Interconnected Gears
+    this.drawGears(ctx, cx, cy - 20);
     this.drawApertureMachinery(ctx, cx, cy, heatNorm, state.combo);
 
     // 4b. Cinder-hearth iris-focus shutter blades
@@ -179,6 +199,49 @@ export class WorkshopRenderer {
       ctx.stroke();
     }
 
+    ctx.restore();
+  }
+
+  drawGears(ctx, cx, cy) {
+    ctx.save();
+    for (const g of this.gears) {
+      ctx.save();
+      ctx.translate(cx + g.dx, cy + g.dy);
+      ctx.rotate(g.angle);
+
+      // Gear body
+      ctx.fillStyle = '#0d1426';
+      ctx.strokeStyle = g.color;
+      ctx.lineWidth = 1.8;
+      ctx.shadowColor = g.color;
+      ctx.shadowBlur = 8;
+
+      const outerR = g.r + 7;
+      const innerR = g.r - 2;
+      ctx.beginPath();
+      for (let i = 0; i < g.teeth; i++) {
+        const a0 = (i * Math.PI * 2) / g.teeth;
+        const a1 = a0 + (Math.PI * 2) / (g.teeth * 4);
+        const a2 = a0 + (Math.PI * 2) / (g.teeth * 2);
+        const a3 = a0 + (Math.PI * 6) / (g.teeth * 4);
+        if (i === 0) ctx.moveTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
+        else ctx.lineTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
+        ctx.lineTo(Math.cos(a1) * outerR, Math.sin(a1) * outerR);
+        ctx.lineTo(Math.cos(a2) * outerR, Math.sin(a2) * outerR);
+        ctx.lineTo(Math.cos(a3) * innerR, Math.sin(a3) * innerR);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner hub & spokes
+      ctx.shadowBlur = 0;
+      ctx.beginPath();
+      ctx.arc(0, 0, g.r * 0.35, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.restore();
+    }
     ctx.restore();
   }
 

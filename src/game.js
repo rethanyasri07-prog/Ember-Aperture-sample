@@ -212,6 +212,7 @@ class EmberApertureGame {
   quench() {
     this.state.heat = Math.max(10, this.state.heat - 24);
     this.state.quenchFlash = 0.35;
+    this.workshop.applyMomentum(-3.5);
     this.audio.playQuench();
     const cx = this.width * 0.5;
     const cy = this.height * 0.52 - 20;
@@ -224,6 +225,7 @@ class EmberApertureGame {
     const s = this.state;
     s.hammerAnim = 1;
     s.anvilRecoil = 10;
+    this.workshop.applyMomentum(4.0);
 
     const cx = this.width * 0.5;
     const cy = this.height * 0.52 - 28;
@@ -321,9 +323,11 @@ class EmberApertureGame {
     // Iris-focus shutter blade controls (keyboard)
     if (this.keys['KeyA'] || this.keys['ArrowLeft']) {
       s.iris.angle -= 2.4 * dt;
+      this.workshop.applyMomentum(-10 * dt);
     }
     if (this.keys['KeyD'] || this.keys['ArrowRight']) {
       s.iris.angle += 2.4 * dt;
+      this.workshop.applyMomentum(10 * dt);
     }
     if (this.keys['KeyE'] || this.keys['PageUp']) {
       s.iris.opening = Math.min(1, s.iris.opening + 0.75 * dt);
