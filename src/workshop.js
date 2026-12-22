@@ -6,8 +6,10 @@ export class WorkshopRenderer {
     this.gears = [
       { id: 'leftDrive', dx: -215, dy: -45, r: 44, teeth: 12, angle: 0, vel: 0.4, ratio: 1.0, color: '#ff8c24' },
       { id: 'leftIdler', dx: -158, dy: -115, r: 30, teeth: 8, angle: 0, vel: -0.6, ratio: -1.45, color: '#00f0ff' },
+      { id: 'leftSub', dx: -275, dy: -105, r: 24, teeth: 7, angle: 0, vel: -0.8, ratio: -1.8, color: '#a855f7' },
       { id: 'rightIdler', dx: 158, dy: -115, r: 30, teeth: 8, angle: 0, vel: -0.6, ratio: -1.45, color: '#00f0ff' },
       { id: 'rightDrive', dx: 215, dy: -45, r: 44, teeth: 12, angle: 0, vel: 0.4, ratio: 1.0, color: '#a855f7' },
+      { id: 'rightSub', dx: 275, dy: -105, r: 24, teeth: 7, angle: 0, vel: -0.8, ratio: -1.8, color: '#ff8c24' },
     ];
     this.ringMomentum = 0;
   }

@@ -86,12 +86,17 @@ class EmberApertureGame {
     const bp = BLUEPRINTS[this.state.forgedCount % BLUEPRINTS.length];
     const tier = Math.floor(this.state.forgedCount / BLUEPRINTS.length);
     const tierBoost = tier * 0.12;
+    const targets = isLevel1
+      ? [68, 68]
+      : this.state.forgedCount >= 2
+        ? [46, 92, 58, 102]
+        : [52, 72, 92];
     this.state.relic = {
       name: isLevel1 ? 'TUTORIAL: DUAL NODE' : bp.name,
       shape: bp.shape,
       strikes: 0,
-      strikesNeeded: isLevel1 ? 2 : 3, // 3 capture targets on Level 2+
-      targets: isLevel1 ? [68, 68] : [52, 72, 92],
+      strikesNeeded: targets.length,
+      targets,
     };
     this.state.targetRadius = this.state.relic.targets[0];
     this.state.ringSpeed = isLevel1 ? 0.45 : bp.baseSpeed + tierBoost;
@@ -248,7 +253,8 @@ class EmberApertureGame {
     const illumMult = 0.7 + s.illumination * 0.6;
     const rhythmTiming = this.rhythm.evaluateTiming();
 
-    if (diff <= 14 && s.illumination > 0.15) {
+    const tolerance = Math.max(8, 14 - Math.floor(s.forgedCount / 2));
+    if (diff <= tolerance && s.illumination > 0.15) {
       // PRECISION SILHOUETTE CAPTURE
       const pinpointMult = diff <= 6 ? 1.35 : 1.0;
       const pts = Math.round(150 * s.combo * heatMult * focusMult * illumMult * rhythmTiming.mult * pinpointMult);
@@ -292,6 +298,10 @@ class EmberApertureGame {
       this.spawnNextRelic();
     } else {
       s.targetRadius = s.relic.targets[s.relic.strikes % s.relic.targets.length];
+      if (s.forgedCount >= 2) {
+        // Changing beat intervals on higher levels
+        this.rhythm.setBPM(Math.min(155, 110 + s.forgedCount * 5 + (s.relic.strikes % 2) * 10));
+      }
       this.resetApertureRing();
     }
 
