@@ -38,9 +38,12 @@ class EmberApertureGame {
       overlayStart: document.getElementById('overlay-start'),
       overlayPause: document.getElementById('overlay-pause'),
       overlayGameover: document.getElementById('overlay-gameover'),
+      overlayVictory: document.getElementById('overlay-victory'),
       finalScore: document.getElementById('final-score'),
       finalForged: document.getElementById('final-forged'),
       finalCombo: document.getElementById('final-combo'),
+      victoryScore: document.getElementById('victory-score'),
+      victoryCombo: document.getElementById('victory-combo'),
     };
 
     this.mode = 'start'; // 'start' | 'playing' | 'paused' | 'gameover'
@@ -134,6 +137,8 @@ class EmberApertureGame {
         if (this.mode === 'playing') this.quench();
       } else if (e.code === 'KeyP' || e.code === 'Escape') {
         this.togglePause();
+      } else if (e.code === 'KeyR') {
+        this.startGame();
       } else if (e.code === 'KeyM') {
         this.toggleAudio();
       }
@@ -179,6 +184,12 @@ class EmberApertureGame {
     document.getElementById('btn-resume').addEventListener('click', () => this.togglePause());
     document.getElementById('btn-restart').addEventListener('click', () => this.startGame());
     document.getElementById('btn-restart-pause').addEventListener('click', () => this.startGame());
+    document.getElementById('btn-restart-victory').addEventListener('click', () => this.startGame());
+    document.getElementById('btn-continue-endless').addEventListener('click', () => {
+      this.mode = 'playing';
+      this.els.overlayVictory.classList.remove('active');
+      this.lastTime = performance.now();
+    });
     document.getElementById('btn-pause').addEventListener('click', () => this.togglePause());
     document.getElementById('btn-audio').addEventListener('click', () => this.toggleAudio());
 
@@ -212,6 +223,7 @@ class EmberApertureGame {
     this.els.overlayStart.classList.remove('active');
     this.els.overlayPause.classList.remove('active');
     this.els.overlayGameover.classList.remove('active');
+    this.els.overlayVictory.classList.remove('active');
   }
 
   togglePause() {
@@ -314,6 +326,12 @@ class EmberApertureGame {
       this.particles.spawnSparks(cx, cy, 45, '#00f0ff', 1.4);
       this.particles.spawnText(cx, cy - 90, `${s.relic.name} COMPLETE!`, '#00f0ff');
       this.spawnNextRelic();
+      if (s.forgedCount === 3) {
+        this.mode = 'victory';
+        this.els.victoryScore.textContent = s.score.toLocaleString();
+        this.els.victoryCombo.textContent = `x${s.maxCombo}`;
+        this.els.overlayVictory.classList.add('active');
+      }
     } else {
       s.targetRadius = s.relic.targets[s.relic.strikes % s.relic.targets.length];
       if (s.forgedCount >= 2) {
