@@ -1,0 +1,393 @@
+import { ForgeAudio } from './audio.js';
+import { ParticleSystem } from './particles.js';
+import { WorkshopRenderer } from './workshop.js';
+
+const BLUEPRINTS = [
+  { name: 'PLASMA BLADE', shape: 'blade', strikesNeeded: 4, baseSpeed: 0.72 },
+  { name: 'FLUX CORE', shape: 'core', strikesNeeded: 5, baseSpeed: 0.85 },
+  { name: 'AEGIS PLATE', shape: 'plate', strikesNeeded: 5, baseSpeed: 0.95 },
+  { name: 'ION KATANA', shape: 'blade', strikesNeeded: 6, baseSpeed: 1.08 },
+];
+
+class EmberApertureGame {
+  constructor() {
+    this.canvas = document.getElementById('forge-canvas');
+    this.ctx = this.canvas.getContext('2d');
+
+    this.audio = new ForgeAudio();
+    this.particles = new ParticleSystem();
+    this.workshop = new WorkshopRenderer();
+
+    // DOM references
+    this.els = {
+      score: document.getElementById('hud-score'),
+      combo: document.getElementById('hud-combo'),
+      forged: document.getElementById('hud-forged'),
+      blueprint: document.getElementById('hud-blueprint'),
+      progressFill: document.getElementById('hud-progress-fill'),
+      integrity: document.getElementById('hud-integrity'),
+      heatFill: document.getElementById('hud-heat-fill'),
+      heatState: document.getElementById('hud-heat-state'),
+      audioIcon: document.getElementById('audio-icon'),
+      overlayStart: document.getElementById('overlay-start'),
+      overlayPause: document.getElementById('overlay-pause'),
+      overlayGameover: document.getElementById('overlay-gameover'),
+      finalScore: document.getElementById('final-score'),
+      finalForged: document.getElementById('final-forged'),
+      finalCombo: document.getElementById('final-combo'),
+    };
+
+    this.mode = 'start'; // 'start' | 'playing' | 'paused' | 'gameover'
+    this.lastTime = 0;
+    this.hitStop = 0;
+    this.shake = 0;
+
+    this.resetState();
+    this.bindEvents();
+    this.resize();
+    requestAnimationFrame((t) => this.loop(t));
+  }
+
+  resetState() {
+    this.state = {
+      score: 0,
+      combo: 1,
+      maxCombo: 1,
+      forgedCount: 0,
+      integrity: 3,
+      heat: 55, // 0..100, optimal 40..75
+      stoking: false,
+      quenchFlash: 0,
+      hammerAnim: 0,
+      anvilRecoil: 0,
+      relic: null,
+      apertureRadius: 180,
+      targetRadius: 68,
+      ringSpeed: 0.75,
+    };
+    this.spawnNextRelic();
+    this.syncHUD();
+  }
+
+  spawnNextRelic() {
+    const bp = BLUEPRINTS[this.state.forgedCount % BLUEPRINTS.length];
+    const tierBoost = Math.floor(this.state.forgedCount / BLUEPRINTS.length) * 0.12;
+    this.state.relic = {
+      name: bp.name,
+      shape: bp.shape,
+      strikes: 0,
+      strikesNeeded: bp.strikesNeeded,
+    };
+    this.state.ringSpeed = bp.baseSpeed + tierBoost;
+    this.resetApertureRing();
+  }
+
+  resetApertureRing() {
+    this.state.apertureRadius = 185;
+  }
+
+  bindEvents() {
+    window.addEventListener('resize', () => this.resize());
+
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat && e.code === 'Space') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (this.mode === 'playing') this.strike();
+      } else if (e.code === 'KeyW' || e.code === 'ArrowUp') {
+        this.state.stoking = true;
+      } else if (e.code === 'KeyQ' || e.code === 'ArrowDown') {
+        if (this.mode === 'playing') this.quench();
+      } else if (e.code === 'KeyP' || e.code === 'Escape') {
+        this.togglePause();
+      } else if (e.code === 'KeyM') {
+        this.toggleAudio();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'KeyW' || e.code === 'ArrowUp') {
+        this.state.stoking = false;
+      }
+    });
+
+    this.canvas.addEventListener('pointerdown', () => {
+      if (this.mode === 'playing') this.strike();
+    });
+
+    document.getElementById('btn-start').addEventListener('click', () => this.startGame());
+    document.getElementById('btn-resume').addEventListener('click', () => this.togglePause());
+    document.getElementById('btn-restart').addEventListener('click', () => this.startGame());
+    document.getElementById('btn-restart-pause').addEventListener('click', () => this.startGame());
+    document.getElementById('btn-pause').addEventListener('click', () => this.togglePause());
+    document.getElementById('btn-audio').addEventListener('click', () => this.toggleAudio());
+
+    // Bottom HUD buttons
+    const btnStoke = document.getElementById('btn-stoke');
+    btnStoke.addEventListener('pointerdown', () => (this.state.stoking = true));
+    btnStoke.addEventListener('pointerup', () => (this.state.stoking = false));
+    btnStoke.addEventListener('pointerleave', () => (this.state.stoking = false));
+
+    document.getElementById('btn-strike').addEventListener('click', () => {
+      if (this.mode === 'playing') this.strike();
+    });
+    document.getElementById('btn-quench').addEventListener('click', () => {
+      if (this.mode === 'playing') this.quench();
+    });
+  }
+
+  resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.width = window.innerWidth;
+    this.height = window.innerHeight;
+    this.canvas.width = this.width * dpr;
+    this.canvas.height = this.height * dpr;
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  startGame() {
+    this.audio.init();
+    this.resetState();
+    this.mode = 'playing';
+    this.els.overlayStart.classList.remove('active');
+    this.els.overlayPause.classList.remove('active');
+    this.els.overlayGameover.classList.remove('active');
+  }
+
+  togglePause() {
+    if (this.mode === 'playing') {
+      this.mode = 'paused';
+      this.els.overlayPause.classList.add('active');
+    } else if (this.mode === 'paused') {
+      this.mode = 'playing';
+      this.els.overlayPause.classList.remove('active');
+      this.lastTime = performance.now();
+    }
+  }
+
+  toggleAudio() {
+    this.audio.init();
+    const muted = this.audio.toggleMute();
+    this.els.audioIcon.textContent = muted ? '🔇' : '🔊';
+  }
+
+  quench() {
+    this.state.heat = Math.max(10, this.state.heat - 24);
+    this.state.quenchFlash = 0.35;
+    this.audio.playQuench();
+    const cx = this.width * 0.5;
+    const cy = this.height * 0.52 - 20;
+    this.particles.spawnSparks(cx, cy, 16, '#00f0ff', 0.7);
+    this.particles.spawnText(cx, cy - 60, 'CRYO QUENCH', '#00f0ff');
+    this.syncHUD();
+  }
+
+  strike() {
+    const s = this.state;
+    s.hammerAnim = 1;
+    s.anvilRecoil = 10;
+
+    const cx = this.width * 0.5;
+    const cy = this.height * 0.52 - 28;
+    const diff = Math.abs(s.apertureRadius - s.targetRadius);
+    const inOptimalHeat = s.heat >= 40 && s.heat <= 75;
+    const heatMult = inOptimalHeat ? 1.5 : 1.0;
+
+    if (diff <= 14) {
+      // PERFECT
+      const pts = Math.round(150 * s.combo * heatMult);
+      s.score += pts;
+      s.combo = Math.min(12, s.combo + 1);
+      s.maxCombo = Math.max(s.maxCombo, s.combo);
+      s.relic.strikes += 1;
+      s.heat = Math.min(100, s.heat + 8);
+      this.hitStop = 0.045;
+      this.shake = 10;
+      this.audio.playStrike('perfect');
+      this.particles.spawnSparks(cx, cy, 38, '#ff8c24', 1.25);
+      this.particles.spawnRing(cx, cy, '#00f0ff', 170);
+      this.particles.spawnText(cx, cy - 55, `PERFECT +${pts}`, '#00f0ff');
+    } else if (diff <= 30) {
+      // GOOD
+      const pts = Math.round(80 * s.combo * heatMult);
+      s.score += pts;
+      s.relic.strikes += 1;
+      s.heat = Math.min(100, s.heat + 6);
+      this.shake = 5;
+      this.audio.playStrike('good');
+      this.particles.spawnSparks(cx, cy, 20, '#ff8c24', 0.9);
+      this.particles.spawnRing(cx, cy, '#ff8c24', 120);
+      this.particles.spawnText(cx, cy - 55, `GOOD +${pts}`, '#ff8c24');
+    } else {
+      // MISS
+      this.handleMiss(cx, cy, 'MISALIGNED');
+    }
+
+    if (s.relic.strikes >= s.relic.strikesNeeded) {
+      s.forgedCount += 1;
+      s.score += 300 * s.combo;
+      this.audio.playComplete();
+      this.particles.spawnRing(cx, cy, '#00f0ff', 240);
+      this.particles.spawnText(cx, cy - 90, `${s.relic.name} FORGED!`, '#00f0ff');
+      this.spawnNextRelic();
+    } else {
+      this.resetApertureRing();
+    }
+
+    this.syncHUD();
+  }
+
+  handleMiss(cx, cy, reason) {
+    const s = this.state;
+    s.combo = 1;
+    s.integrity -= 1;
+    this.shake = 12;
+    this.audio.playMiss();
+    this.particles.spawnSparks(cx, cy, 14, '#ff2a85', 0.7);
+    this.particles.spawnText(cx, cy - 55, reason, '#ff2a85');
+
+    if (s.integrity <= 0) {
+      this.triggerGameOver();
+    }
+  }
+
+  triggerGameOver() {
+    this.mode = 'gameover';
+    this.els.finalScore.textContent = this.state.score.toLocaleString();
+    this.els.finalForged.textContent = this.state.forgedCount;
+    this.els.finalCombo.textContent = `x${this.state.maxCombo}`;
+    this.els.overlayGameover.classList.add('active');
+  }
+
+  update(dt) {
+    if (this.mode !== 'playing') {
+      this.workshop.update(dt * 0.5);
+      this.particles.update(dt, this.width, this.height);
+      return;
+    }
+
+    if (this.hitStop > 0) {
+      this.hitStop -= dt;
+      return;
+    }
+
+    const s = this.state;
+    this.workshop.update(dt);
+    this.particles.update(dt, this.width, this.height);
+
+    // Decay animations
+    if (s.hammerAnim > 0) s.hammerAnim = Math.max(0, s.hammerAnim - dt * 4.5);
+    if (s.anvilRecoil > 0) s.anvilRecoil = Math.max(0, s.anvilRecoil - dt * 45);
+    if (s.quenchFlash > 0) s.quenchFlash = Math.max(0, s.quenchFlash - dt);
+    if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 38);
+
+    // Thermal simulation
+    if (s.stoking) {
+      s.heat = Math.min(100, s.heat + 34 * dt);
+    } else {
+      s.heat = Math.max(10, s.heat - 7.5 * dt);
+    }
+
+    // Overheat check
+    if (s.heat >= 99.5) {
+      s.heat = 72;
+      this.handleMiss(this.width * 0.5, this.height * 0.52 - 30, 'OVERHEAT!');
+    }
+
+    // Contracting aperture ring
+    s.apertureRadius -= 130 * s.ringSpeed * dt;
+    if (s.apertureRadius < 18) {
+      this.handleMiss(this.width * 0.5, this.height * 0.52 - 30, 'TOO LATE');
+      this.resetApertureRing();
+    }
+
+    this.syncHUD();
+  }
+
+  syncHUD() {
+    const s = this.state;
+    this.els.score.textContent = String(s.score).padStart(6, '0');
+    this.els.combo.textContent = `x${s.combo}`;
+    this.els.forged.textContent = s.forgedCount;
+
+    if (s.relic) {
+      this.els.blueprint.textContent = s.relic.name;
+      const pct = (s.relic.strikes / s.relic.strikesNeeded) * 100;
+      this.els.progressFill.style.width = `${pct}%`;
+    }
+
+    const pips = this.els.integrity.querySelectorAll('.pip');
+    pips.forEach((pip, idx) => {
+      pip.classList.toggle('active', idx < s.integrity);
+    });
+
+    this.els.heatFill.style.width = `${s.heat}%`;
+    if (s.heat > 75) {
+      this.els.heatState.textContent = 'OVERHEAT RISK';
+      this.els.heatState.className = 'heat-badge danger';
+    } else if (s.heat >= 40) {
+      this.els.heatState.textContent = 'OPTIMAL ZONE';
+      this.els.heatState.className = 'heat-badge optimal';
+    } else {
+      this.els.heatState.textContent = 'LOW HEAT';
+      this.els.heatState.className = 'heat-badge cold';
+    }
+  }
+
+  drawApertureRing(ctx) {
+    if (this.mode !== 'playing') return;
+    const cx = this.width * 0.5;
+    const cy = this.height * 0.52 - 28;
+    const s = this.state;
+    const diff = Math.abs(s.apertureRadius - s.targetRadius);
+    const aligned = diff <= 14;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Target sweet-spot ring
+    ctx.strokeStyle = aligned ? '#00f0ff' : 'rgba(0, 240, 255, 0.45)';
+    ctx.lineWidth = aligned ? 4 : 2;
+    ctx.shadowColor = '#00f0ff';
+    ctx.shadowBlur = aligned ? 20 : 8;
+    ctx.beginPath();
+    ctx.arc(0, 0, s.targetRadius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Contracting neon ring
+    ctx.strokeStyle = aligned ? '#00f0ff' : '#ff8c24';
+    ctx.lineWidth = 3.5;
+    ctx.shadowColor = aligned ? '#00f0ff' : '#ff8c24';
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.arc(0, 0, s.apertureRadius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  loop(timestamp) {
+    const dt = Math.min(0.05, (timestamp - this.lastTime) / 1000 || 0.016);
+    this.lastTime = timestamp;
+
+    this.update(dt);
+
+    this.ctx.save();
+    if (this.shake > 0) {
+      const dx = (Math.random() - 0.5) * this.shake;
+      const dy = (Math.random() - 0.5) * this.shake;
+      this.ctx.translate(dx, dy);
+    }
+
+    this.workshop.draw(this.ctx, this.width, this.height, this.state);
+    this.drawApertureRing(this.ctx);
+    this.particles.draw(this.ctx);
+    this.ctx.restore();
+
+    requestAnimationFrame((t) => this.loop(t));
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  new EmberApertureGame();
+});

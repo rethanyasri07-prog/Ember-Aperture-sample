@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ember Aperture — Futuristic Cyber-Forge</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="forge-canvas"></canvas>
+
+    <!-- Top HUD -->
+    <header id="hud-top" class="hud-panel">
+      <div class="hud-group">
+        <div class="hud-stat">
+          <span class="hud-label">SCORE</span>
+          <span id="hud-score" class="hud-value neon-cyan">000000</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">COMBO</span>
+          <span id="hud-combo" class="hud-value neon-amber">x1</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">FORGED</span>
+          <span id="hud-forged" class="hud-value">0</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="blueprint-badge">
+          <span class="hud-label">ACTIVE BLUEPRINT</span>
+          <span id="hud-blueprint" class="blueprint-name">PLASMA BLADE</span>
+        </div>
+        <div class="progress-track" title="Blueprint Progress">
+          <div id="hud-progress-fill" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <div class="hud-group hud-right">
+        <div class="hud-stat">
+          <span class="hud-label">INTEGRITY</span>
+          <div id="hud-integrity" class="integrity-pips">
+            <span class="pip active"></span>
+            <span class="pip active"></span>
+            <span class="pip active"></span>
+          </div>
+        </div>
+        <button id="btn-audio" class="icon-btn" title="Toggle Sound (M)" aria-label="Toggle Sound">
+          <span id="audio-icon">🔊</span>
+        </button>
+        <button id="btn-pause" class="icon-btn" title="Pause (P)" aria-label="Pause Game">
+          <span>⏸</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Bottom Control & Thermal HUD -->
+    <footer id="hud-bottom" class="hud-panel">
+      <div class="thermal-section">
+        <div class="thermal-header">
+          <span class="hud-label">FURNACE HEAT</span>
+          <span id="hud-heat-state" class="heat-badge optimal">OPTIMAL ZONE</span>
+        </div>
+        <div class="thermal-bar">
+          <div class="optimal-zone-marker"></div>
+          <div id="hud-heat-fill" class="thermal-fill"></div>
+        </div>
+      </div>
+
+      <div class="controls-legend">
+        <button id="btn-stoke" class="action-chip" title="Hold W or Up Arrow">
+          <kbd>W</kbd> STOKE
+        </button>
+        <button id="btn-strike" class="action-chip primary" title="Press Space or Click Anvil">
+          <kbd>SPACE</kbd> STRIKE
+        </button>
+        <button id="btn-quench" class="action-chip cryo" title="Press Q or Down Arrow">
+          <kbd>Q</kbd> QUENCH
+        </button>
+      </div>
+    </footer>
+
+    <!-- Start Screen Overlay -->
+    <div id="overlay-start" class="overlay active">
+      <div class="modal-card">
+        <div class="brand-tag">CYBER-FORGE PROTOCOL v2.4</div>
+        <h1 class="game-title">EMBER <span>APERTURE</span></h1>
+        <p class="game-subtitle">
+          Calibrate the plasma aperture, strike with kinetic precision, and temper futuristic relics before the core destabilizes.
+        </p>
+
+        <div class="how-to-grid">
+          <div class="how-item">
+            <span class="how-key">SPACE / CLICK</span>
+            <span class="how-desc">Strike when the contracting neon ring aligns with the target aperture.</span>
+          </div>
+          <div class="how-item">
+            <span class="how-key">W / ▲ (HOLD)</span>
+            <span class="how-desc">Stoke the plasma furnace to keep heat inside the optimal cyan-amber zone.</span>
+          </div>
+          <div class="how-item">
+            <span class="how-key">Q / ▼</span>
+            <span class="how-desc">Trigger cryo-quench vents to cool down and prevent thermal overload.</span>
+          </div>
+        </div>
+
+        <button id="btn-start" class="cta-btn">IGNITE FORGE</button>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="overlay-pause" class="overlay">
+      <div class="modal-card compact">
+        <h2 class="modal-title">FORGE PAUSED</h2>
+        <p class="game-subtitle">Aperture containment fields are on standby.</p>
+        <div class="modal-actions">
+          <button id="btn-resume" class="cta-btn">RESUME</button>
+          <button id="btn-restart-pause" class="secondary-btn">RESTART</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="overlay-gameover" class="overlay">
+      <div class="modal-card compact">
+        <div class="brand-tag danger">CONTAINMENT BREACH</div>
+        <h2 class="modal-title">FORGE OVERLOADED</h2>
+        <div class="stats-summary">
+          <div class="summary-row">
+            <span>FINAL SCORE</span>
+            <strong id="final-score" class="neon-cyan">0</strong>
+          </div>
+          <div class="summary-row">
+            <span>RELICS FORGED</span>
+            <strong id="final-forged" class="neon-amber">0</strong>
+          </div>
+          <div class="summary-row">
+            <span>MAX COMBO</span>
+            <strong id="final-combo">x1</strong>
+          </div>
+        </div>
+        <button id="btn-restart" class="cta-btn">RE-IGNITE FORGE</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/game.js"></script>
+</body>
+</html>
