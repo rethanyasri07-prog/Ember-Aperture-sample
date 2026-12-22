@@ -481,28 +481,55 @@ export class WorkshopRenderer {
 
   drawAtmosphere(ctx, width, height, cx, cy, heatNorm) {
     ctx.save();
-    // Mysterious volumetric light shafts from overhead vents
-    const shaftGrad = ctx.createLinearGradient(cx, 0, cx, cy + 120);
-    shaftGrad.addColorStop(0, 'rgba(0, 240, 255, 0.08)');
-    shaftGrad.addColorStop(0.6, 'rgba(168, 85, 247, 0.04)');
-    shaftGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = shaftGrad;
+    ctx.globalCompositeOperation = 'lighter';
 
+    // 1. Volumetric-style cyan & electric-violet light beams
+    const beamOffsets = [-180, 0, 180];
+    beamOffsets.forEach((bx, idx) => {
+      const beamGrad = ctx.createLinearGradient(cx + bx * 0.5, 0, cx + bx, cy + 140);
+      const col = idx === 1 ? 'rgba(0, 240, 255, 0.09)' : 'rgba(168, 85, 247, 0.07)';
+      beamGrad.addColorStop(0, col);
+      beamGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = beamGrad;
+
+      ctx.beginPath();
+      ctx.moveTo(cx + bx * 0.4 - 45, 0);
+      ctx.lineTo(cx + bx * 0.4 + 45, 0);
+      ctx.lineTo(cx + bx + 110, cy + 140);
+      ctx.lineTo(cx + bx - 110, cy + 140);
+      ctx.closePath();
+      ctx.fill();
+    });
+
+    // 2. Dynamic plasma lighting pool around the anvil
+    const plasmaR = 190 + heatNorm * 90 + Math.sin(this.time * 4) * 12;
+    const plasmaGrad = ctx.createRadialGradient(cx, cy - 20, 10, cx, cy - 20, plasmaR);
+    plasmaGrad.addColorStop(0, `rgba(0, 240, 255, ${0.14 + heatNorm * 0.14})`);
+    plasmaGrad.addColorStop(0.5, `rgba(168, 85, 247, ${0.08 + heatNorm * 0.08})`);
+    plasmaGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = plasmaGrad;
     ctx.beginPath();
-    ctx.moveTo(cx - 120, 0);
-    ctx.lineTo(cx + 120, 0);
-    ctx.lineTo(cx + 260, cy + 120);
-    ctx.lineTo(cx - 260, cy + 120);
-    ctx.closePath();
+    ctx.arc(cx, cy - 20, plasmaR, 0, Math.PI * 2);
     ctx.fill();
 
-    // Subtle drifting violet mist near the luminous floor
-    const mistY = cy + 95 + Math.sin(this.time * 0.8) * 6;
-    const mistGrad = ctx.createRadialGradient(cx, mistY, 30, cx, mistY, width * 0.45);
-    mistGrad.addColorStop(0, `rgba(168, 85, 247, ${0.08 + heatNorm * 0.05})`);
-    mistGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = mistGrad;
-    ctx.fillRect(0, cy + 40, width, 160);
+    // 3. Animated energy waves across the luminous floor
+    const waveY = cy + 118;
+    ctx.strokeStyle = 'rgba(0, 240, 255, 0.28)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = 0; x <= width; x += 24) {
+      const y = waveY + Math.sin(x * 0.015 + this.time * 3.5) * 6;
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // 4. Subtle neon screen-edge glow
+    const edgeGrad = ctx.createRadialGradient(cx, cy, Math.min(width, height) * 0.35, cx, cy, Math.max(width, height) * 0.75);
+    edgeGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    edgeGrad.addColorStop(1, `rgba(0, 240, 255, ${0.05 + heatNorm * 0.05})`);
+    ctx.fillStyle = edgeGrad;
+    ctx.fillRect(0, 0, width, height);
 
     ctx.restore();
   }
