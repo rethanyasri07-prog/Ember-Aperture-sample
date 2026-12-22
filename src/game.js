@@ -1,6 +1,7 @@
 import { ForgeAudio } from './audio.js';
 import { ParticleSystem } from './particles.js';
 import { WorkshopRenderer } from './workshop.js';
+import { RhythmEngine } from './rhythm.js';
 
 const BLUEPRINTS = [
   { name: 'PLASMA BLADE', shape: 'blade', strikesNeeded: 4, baseSpeed: 0.72 },
@@ -17,6 +18,7 @@ class EmberApertureGame {
     this.audio = new ForgeAudio();
     this.particles = new ParticleSystem();
     this.workshop = new WorkshopRenderer();
+    this.rhythm = new RhythmEngine(105);
 
     // DOM references
     this.els = {
@@ -230,10 +232,11 @@ class EmberApertureGame {
     const heatMult = inOptimalHeat ? 1.5 : 1.0;
     const focusMult = s.iris.locked ? 1.25 : 1.0;
     const illumMult = 0.7 + s.illumination * 0.6;
+    const rhythmTiming = this.rhythm.evaluateTiming();
 
     if (diff <= 14 && s.illumination > 0.15) {
       // PERFECT SHARP SILHOUETTE CAPTURE
-      const pts = Math.round(150 * s.combo * heatMult * focusMult * illumMult);
+      const pts = Math.round(150 * s.combo * heatMult * focusMult * illumMult * rhythmTiming.mult);
       s.score += pts;
       s.combo = Math.min(12, s.combo + 1);
       s.maxCombo = Math.max(s.maxCombo, s.combo);
@@ -313,6 +316,7 @@ class EmberApertureGame {
     const s = this.state;
     this.workshop.update(dt);
     this.particles.update(dt, this.width, this.height);
+    this.rhythm.update(dt);
 
     // Iris-focus shutter blade controls (keyboard)
     if (this.keys['KeyA'] || this.keys['ArrowLeft']) {
@@ -329,7 +333,19 @@ class EmberApertureGame {
     }
 
     const irisRadius = 26 + s.iris.opening * 84;
+    const wasLocked = s.iris.locked;
     s.iris.locked = Math.abs(irisRadius - s.targetRadius) <= 12;
+    if (!wasLocked && s.iris.locked) {
+      const sync = this.rhythm.checkShutterSync();
+      if (sync) {
+        const bonus = sync.grade === 'PERFECT' ? 75 : 40;
+        s.score += bonus * s.combo;
+        const cx = this.width * 0.5;
+        const cy = this.height * 0.52 - 28;
+        this.particles.spawnRing(cx, cy, '#00f0ff', 135);
+        this.particles.spawnText(cx, cy - 85, `SHUTTER SYNC +${bonus * s.combo}`, '#00f0ff');
+      }
+    }
 
     // Decay animations
     if (s.hammerAnim > 0) s.hammerAnim = Math.max(0, s.hammerAnim - dt * 4.5);
@@ -439,6 +455,9 @@ class EmberApertureGame {
 
     this.workshop.draw(this.ctx, this.width, this.height, this.state);
     this.drawApertureRing(this.ctx);
+    if (this.mode === 'playing') {
+      this.rhythm.draw(this.ctx, this.width * 0.5, this.height * 0.52);
+    }
     this.particles.draw(this.ctx);
     this.ctx.restore();
 
