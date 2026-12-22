@@ -55,6 +55,7 @@ class EmberApertureGame {
       score: 0,
       combo: 1,
       maxCombo: 1,
+      perfectStreak: 0,
       forgedCount: 0,
       integrity: 3,
       heat: 55, // 0..100, optimal 40..75
@@ -261,6 +262,7 @@ class EmberApertureGame {
       s.score += pts;
       s.combo = Math.min(12, s.combo + 1);
       s.maxCombo = Math.max(s.maxCombo, s.combo);
+      s.perfectStreak += 1;
       s.relic.strikes += 1;
       s.heat = Math.min(100, s.heat + 8);
       this.hitStop = 0.045;
@@ -270,6 +272,18 @@ class EmberApertureGame {
       this.particles.spawnRing(cx, cy, '#00f0ff', 170);
       const label = diff <= 6 ? `PINPOINT +${pts}` : s.iris.locked ? `SHARP CAPTURE +${pts}` : `PERFECT +${pts}`;
       this.particles.spawnText(cx, cy - 55, label, '#00f0ff');
+
+      // Chain reaction & special energy rewards on combo streaks
+      if (s.perfectStreak >= 3) {
+        s.score += 250;
+        s.drafts.forEach((d) => (d.x = d.x >= 0 ? 320 : -320));
+        this.particles.spawnRing(cx, cy, '#ff2a85', 220);
+        this.particles.spawnText(cx, cy - 115, `CHAIN SURGE x${s.perfectStreak} +250`, '#ff2a85');
+      }
+      if (s.perfectStreak > 0 && s.perfectStreak % 5 === 0 && s.integrity < 3) {
+        s.integrity += 1;
+        this.particles.spawnText(cx, cy - 140, 'ENERGY REWARD: +1 INTEGRITY', '#00f0ff');
+      }
     } else if (diff <= 30) {
       // GOOD
       const pts = Math.round(80 * s.combo * heatMult);
@@ -311,6 +325,7 @@ class EmberApertureGame {
   handleMiss(cx, cy, reason) {
     const s = this.state;
     s.combo = 1;
+    s.perfectStreak = 0;
     s.integrity -= 1;
     this.shake = 12;
     this.audio.playMiss();
