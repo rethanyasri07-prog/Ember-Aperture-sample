@@ -51,6 +51,9 @@ export class WorkshopRenderer {
     this.drawLuminousFloor(ctx, width, height, cx, cy, heatNorm);
 
     // 4. Background rotating Aperture Machinery & Interconnected Gears
+    if (state.forgedCount >= 2) {
+      this.drawFurnaceChamber(ctx, width, height, cx, cy, heatNorm);
+    }
     if (state.forgedCount >= 1) {
       this.drawHighPressureMachinery(ctx, width, height, cx, cy, heatNorm);
     }
@@ -203,6 +206,51 @@ export class WorkshopRenderer {
       ctx.lineTo(width, y);
       ctx.stroke();
     }
+
+    ctx.restore();
+  }
+
+  drawFurnaceChamber(ctx, width, height, cx, cy, heatNorm) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    // 1. Massive outer rotating reactor ring
+    ctx.save();
+    ctx.translate(cx, cy - 20);
+    ctx.rotate(this.time * 0.22);
+    ctx.strokeStyle = 'rgba(255, 42, 133, 0.28)';
+    ctx.lineWidth = 14;
+    ctx.setLineDash([70, 30]);
+    ctx.beginPath();
+    ctx.arc(0, 0, 305, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // 2. Twin glowing magenta energy cores
+    const pulse = 0.7 + 0.3 * Math.sin(this.time * 4.5);
+    [-340, 340].forEach((ox) => {
+      const coreX = cx + ox;
+      const coreY = cy - 40;
+      const grad = ctx.createRadialGradient(coreX, coreY, 4, coreX, coreY, 55 * pulse);
+      grad.addColorStop(0, '#ff2a85');
+      grad.addColorStop(0.5, 'rgba(255, 42, 133, 0.35)');
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(coreX, coreY, 55 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // 3. Holographic machinery telemetry arcs
+    ctx.strokeStyle = `rgba(0, 240, 255, ${0.22 + heatNorm * 0.2})`;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 10]);
+    ctx.beginPath();
+    ctx.arc(cx, cy - 20, 280, -Math.PI * 0.75, -Math.PI * 0.25);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy - 20, 280, Math.PI * 0.25, Math.PI * 0.75);
+    ctx.stroke();
 
     ctx.restore();
   }
