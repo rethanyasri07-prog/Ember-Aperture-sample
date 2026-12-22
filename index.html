@@ -17,6 +17,10 @@
     <header id="hud-top" class="hud-panel">
       <div class="hud-group">
         <div class="hud-stat">
+          <span class="hud-label">LEVEL</span>
+          <span id="hud-level" class="hud-value neon-cyan">1</span>
+        </div>
+        <div class="hud-stat">
           <span class="hud-label">SCORE</span>
           <span id="hud-score" class="hud-value neon-cyan">000000</span>
         </div>
@@ -25,8 +29,8 @@
           <span id="hud-combo" class="hud-value neon-amber">x1</span>
         </div>
         <div class="hud-stat">
-          <span class="hud-label">FORGED</span>
-          <span id="hud-forged" class="hud-value">0</span>
+          <span class="hud-label">FOCUS</span>
+          <span id="hud-focus" class="hud-value">0%</span>
         </div>
       </div>
 
@@ -35,8 +39,18 @@
           <span class="hud-label">ACTIVE BLUEPRINT</span>
           <span id="hud-blueprint" class="blueprint-name">PLASMA BLADE</span>
         </div>
-        <div class="progress-track" title="Blueprint Progress">
+        <div class="progress-track" title="Capture Progress">
           <div id="hud-progress-fill" class="progress-fill"></div>
+        </div>
+        <div class="mini-meters">
+          <div class="mini-meter" title="Remaining Light Energy">
+            <span class="mini-label">LIGHT</span>
+            <div class="mini-track"><div id="hud-light-fill" class="mini-fill cyan"></div></div>
+          </div>
+          <div class="mini-meter" title="Rhythm Meter">
+            <span class="mini-label">BEAT</span>
+            <div class="mini-track"><div id="hud-rhythm-fill" class="mini-fill amber"></div></div>
+          </div>
         </div>
       </div>
 

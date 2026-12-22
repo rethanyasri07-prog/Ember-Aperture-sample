@@ -23,11 +23,14 @@ class EmberApertureGame {
 
     // DOM references
     this.els = {
+      level: document.getElementById('hud-level'),
       score: document.getElementById('hud-score'),
       combo: document.getElementById('hud-combo'),
-      forged: document.getElementById('hud-forged'),
+      focus: document.getElementById('hud-focus'),
       blueprint: document.getElementById('hud-blueprint'),
       progressFill: document.getElementById('hud-progress-fill'),
+      lightFill: document.getElementById('hud-light-fill'),
+      rhythmFill: document.getElementById('hud-rhythm-fill'),
       integrity: document.getElementById('hud-integrity'),
       heatFill: document.getElementById('hud-heat-fill'),
       heatState: document.getElementById('hud-heat-state'),
@@ -447,9 +450,21 @@ class EmberApertureGame {
 
   syncHUD() {
     const s = this.state;
+    this.els.level.textContent = s.forgedCount + 1;
     this.els.score.textContent = String(s.score).padStart(6, '0');
     this.els.combo.textContent = `x${s.combo}`;
-    this.els.forged.textContent = s.forgedCount;
+
+    const irisRadius = 26 + s.iris.opening * 84;
+    const focusAcc = Math.max(0, Math.round(100 - (Math.abs(irisRadius - s.targetRadius) / 60) * 100));
+    this.els.focus.textContent = s.iris.locked ? 'LOCKED' : `${focusAcc}%`;
+    this.els.focus.className = s.iris.locked ? 'hud-value neon-cyan' : 'hud-value';
+
+    if (this.els.lightFill) {
+      this.els.lightFill.style.width = `${Math.round(s.illumination * 100)}%`;
+    }
+    if (this.els.rhythmFill) {
+      this.els.rhythmFill.style.width = `${Math.round((1 - this.rhythm.beatPhase) * 100)}%`;
+    }
 
     if (s.relic) {
       this.els.blueprint.textContent = s.relic.name;
