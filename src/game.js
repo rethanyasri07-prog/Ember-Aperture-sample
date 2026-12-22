@@ -404,8 +404,11 @@ class EmberApertureGame {
     s.apertureRadius -= 130 * s.ringSpeed * dt;
     s.illumination = Math.max(0, s.illumination - s.illuminationRate * dt);
 
-    // Moving dying-charcoal drafts (Level 2+)
+    // Moving dying-charcoal drafts (Level 2+, unpredictable surges on Level 3+)
     for (const d of s.drafts) {
+      if (s.forgedCount >= 2 && Math.random() < 0.015) {
+        d.vx = -d.vx * (0.85 + Math.random() * 0.35);
+      }
       d.x += d.vx * dt;
       if (d.x > 360) d.x = -360;
       if (d.x < -360) d.x = 360;
@@ -485,6 +488,34 @@ class EmberApertureGame {
     ctx.arc(0, 0, s.apertureRadius, 0, Math.PI * 2);
     ctx.stroke();
 
+    ctx.restore();
+  }
+
+  drawApertureNodes(ctx) {
+    const cx = this.width * 0.5;
+    const ny = this.height * 0.52 + 148;
+    const strikes = this.state.relic ? this.state.relic.strikes : 0;
+    const nodes = [-84, 0, 84];
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 42, 133, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx + nodes[0], ny);
+    ctx.lineTo(cx + nodes[2], ny);
+    ctx.stroke();
+
+    nodes.forEach((ox, idx) => {
+      const done = idx < strikes;
+      ctx.fillStyle = done ? '#ff2a85' : '#0f172a';
+      ctx.strokeStyle = '#00f0ff';
+      ctx.shadowColor = done ? '#ff2a85' : '#00f0ff';
+      ctx.shadowBlur = done ? 16 : 6;
+      ctx.beginPath();
+      ctx.arc(cx + ox, ny, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
     ctx.restore();
   }
 
@@ -570,6 +601,8 @@ class EmberApertureGame {
       this.drawCharcoalDrafts(this.ctx);
       if (this.state.forgedCount === 0) {
         this.drawLevel1Tutorial(this.ctx);
+      } else {
+        this.drawApertureNodes(this.ctx);
       }
       if (this.state.levelCompleteAnim > 0) {
         const a = Math.min(1, this.state.levelCompleteAnim);
