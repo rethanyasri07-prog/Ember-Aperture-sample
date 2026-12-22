@@ -226,54 +226,120 @@ export class WorkshopRenderer {
   drawIrisShutter(ctx, cx, cy, iris, heatNorm) {
     ctx.save();
     ctx.translate(cx, cy);
-    ctx.rotate(iris.angle);
 
-    const bladeCount = 8;
-    const outerR = 138;
+    const outerR = 148;
     const innerR = 26 + iris.opening * 84; // 26..110px
     const edgeColor = iris.locked ? '#00f0ff' : heatNorm > 0.75 ? '#ff2a85' : '#a855f7';
 
+    // 1. Outer Mechanical Actuator Housing & Degree Ticks
+    ctx.save();
+    ctx.rotate(iris.angle * 0.35);
+    ctx.strokeStyle = 'rgba(0, 240, 255, 0.25)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, outerR + 8, 0, Math.PI * 2);
+    ctx.stroke();
+
+    for (let t = 0; t < 36; t++) {
+      const ta = (t * Math.PI * 2) / 36;
+      const len = t % 3 === 0 ? 10 : 5;
+      ctx.strokeStyle = t % 3 === 0 ? 'rgba(0, 240, 255, 0.45)' : 'rgba(168, 85, 247, 0.3)';
+      ctx.lineWidth = t % 3 === 0 ? 2 : 1;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(ta) * (outerR + 2), Math.sin(ta) * (outerR + 2));
+      ctx.lineTo(Math.cos(ta) * (outerR + 2 + len), Math.sin(ta) * (outerR + 2 + len));
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 2. Counter-Rotating Secondary Micro-Vane Ring
+    ctx.save();
+    ctx.rotate(-iris.angle * 1.4 + this.time * 0.25);
+    const vaneCount = 12;
+    for (let v = 0; v < vaneCount; v++) {
+      const va = (v * Math.PI * 2) / vaneCount;
+      ctx.save();
+      ctx.rotate(va);
+      ctx.fillStyle = 'rgba(20, 28, 52, 0.7)';
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.28)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(innerR + 10, -6);
+      ctx.lineTo(outerR - 6, -16);
+      ctx.lineTo(outerR - 6, 8);
+      ctx.lineTo(innerR + 14, 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // 3. Primary Independently Pivoting Shutter Blades (10 blades)
+    ctx.save();
+    ctx.rotate(iris.angle);
+    const bladeCount = 10;
+    const pivotTilt = (1 - iris.opening) * 0.42; // realistic mechanical pivot as blades close
+
     for (let i = 0; i < bladeCount; i++) {
       const a = (i * Math.PI * 2) / bladeCount;
+      const microOsc = Math.sin(this.time * 2.5 + i * 0.6) * 0.012;
       ctx.save();
       ctx.rotate(a);
 
-      // Blade body
-      ctx.fillStyle = 'rgba(13, 18, 34, 0.88)';
-      ctx.strokeStyle = 'rgba(168, 85, 247, 0.45)';
+      // Pivot around outer hinge pin
+      ctx.translate(outerR - 10, 0);
+      ctx.rotate(pivotTilt + microOsc);
+      ctx.translate(-(outerR - 10), 0);
+
+      // Beveled metallic blade body
+      ctx.fillStyle = 'rgba(11, 16, 30, 0.92)';
+      ctx.strokeStyle = 'rgba(168, 85, 247, 0.5)';
       ctx.lineWidth = 1.5;
 
       ctx.beginPath();
-      ctx.moveTo(innerR, -14);
-      ctx.lineTo(outerR, -42);
-      ctx.lineTo(outerR, 28);
-      ctx.lineTo(innerR + 8, 22);
+      ctx.moveTo(innerR, -13);
+      ctx.lineTo(outerR - 6, -38);
+      ctx.lineTo(outerR - 6, 24);
+      ctx.lineTo(innerR + 8, 20);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
       // Glowing leading edge
       ctx.shadowColor = edgeColor;
-      ctx.shadowBlur = iris.locked ? 14 : 6;
+      ctx.shadowBlur = iris.locked ? 16 : 7;
       ctx.strokeStyle = edgeColor;
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
-      ctx.moveTo(innerR, -14);
-      ctx.lineTo(innerR + 8, 22);
+      ctx.moveTo(innerR, -13);
+      ctx.lineTo(innerR + 8, 20);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Mechanical hinge pin
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#00f0ff';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(outerR - 12, 0, 3.2, 0, Math.PI * 2);
+      ctx.fill();
       ctx.stroke();
 
       ctx.restore();
     }
+    ctx.restore();
 
-    // Precision focus ring indicator
+    // 4. Glowing Energy Rings & Precision Focus Reticle
     ctx.shadowColor = edgeColor;
-    ctx.shadowBlur = iris.locked ? 18 : 6;
+    ctx.shadowBlur = iris.locked ? 20 : 8;
     ctx.strokeStyle = edgeColor;
-    ctx.lineWidth = iris.locked ? 2.5 : 1.2;
-    ctx.setLineDash([8, 6]);
+    ctx.lineWidth = iris.locked ? 2.8 : 1.4;
+    ctx.setLineDash([10, 6]);
     ctx.beginPath();
     ctx.arc(0, 0, innerR, 0, Math.PI * 2);
     ctx.stroke();
+    ctx.setLineDash([]);
 
     ctx.restore();
   }
