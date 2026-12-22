@@ -64,6 +64,8 @@ class EmberApertureGame {
       apertureRadius: 180,
       targetRadius: 68,
       ringSpeed: 0.75,
+      illumination: 1.0,
+      illuminationRate: 0.28,
       iris: {
         angle: 0,
         opening: 0.5, // 0..1 -> innerR 26..110
@@ -90,6 +92,7 @@ class EmberApertureGame {
 
   resetApertureRing() {
     this.state.apertureRadius = 185;
+    this.state.illumination = 1.0;
   }
 
   bindEvents() {
@@ -226,10 +229,11 @@ class EmberApertureGame {
     const inOptimalHeat = s.heat >= 40 && s.heat <= 75;
     const heatMult = inOptimalHeat ? 1.5 : 1.0;
     const focusMult = s.iris.locked ? 1.25 : 1.0;
+    const illumMult = 0.7 + s.illumination * 0.6;
 
-    if (diff <= 14) {
-      // PERFECT
-      const pts = Math.round(150 * s.combo * heatMult * focusMult);
+    if (diff <= 14 && s.illumination > 0.15) {
+      // PERFECT SHARP SILHOUETTE CAPTURE
+      const pts = Math.round(150 * s.combo * heatMult * focusMult * illumMult);
       s.score += pts;
       s.combo = Math.min(12, s.combo + 1);
       s.maxCombo = Math.max(s.maxCombo, s.combo);
@@ -240,7 +244,8 @@ class EmberApertureGame {
       this.audio.playStrike('perfect');
       this.particles.spawnSparks(cx, cy, 38, '#ff8c24', 1.25);
       this.particles.spawnRing(cx, cy, '#00f0ff', 170);
-      this.particles.spawnText(cx, cy - 55, `PERFECT +${pts}`, '#00f0ff');
+      const label = s.iris.locked ? `SHARP CAPTURE +${pts}` : `PERFECT +${pts}`;
+      this.particles.spawnText(cx, cy - 55, label, '#00f0ff');
     } else if (diff <= 30) {
       // GOOD
       const pts = Math.round(80 * s.combo * heatMult);
@@ -345,10 +350,12 @@ class EmberApertureGame {
       this.handleMiss(this.width * 0.5, this.height * 0.52 - 30, 'OVERHEAT!');
     }
 
-    // Contracting aperture ring
+    // Contracting aperture ring & fading silhouette illumination
     s.apertureRadius -= 130 * s.ringSpeed * dt;
-    if (s.apertureRadius < 18) {
-      this.handleMiss(this.width * 0.5, this.height * 0.52 - 30, 'TOO LATE');
+    s.illumination = Math.max(0, s.illumination - s.illuminationRate * dt);
+    if (s.apertureRadius < 18 || s.illumination <= 0) {
+      const reason = s.illumination <= 0 ? 'LIGHT FADED' : 'TOO LATE';
+      this.handleMiss(this.width * 0.5, this.height * 0.52 - 30, reason);
       this.resetApertureRing();
     }
 

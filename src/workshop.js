@@ -48,7 +48,7 @@ export class WorkshopRenderer {
 
     // 8. Active Relic being forged on the anvil
     if (state.relic) {
-      this.drawRelic(ctx, cx, cy - 28 + state.anvilRecoil * 0.5, state.relic, heatNorm);
+      this.drawRelic(ctx, cx, cy - 28 + state.anvilRecoil * 0.5, state.relic, heatNorm, state.illumination ?? 1, state.iris?.locked);
     }
 
     // 9. Kinetic Hammer Arm
@@ -492,16 +492,17 @@ export class WorkshopRenderer {
     ctx.restore();
   }
 
-  drawRelic(ctx, x, y, relic, heatNorm) {
+  drawRelic(ctx, x, y, relic, heatNorm, illumination = 1, locked = false) {
     ctx.save();
     ctx.translate(x, y);
 
-    const glowColor = heatNorm > 0.75 ? '#ff2a85' : heatNorm > 0.38 ? '#ff8c24' : '#00f0ff';
+    const glowColor = locked ? '#00f0ff' : heatNorm > 0.75 ? '#ff2a85' : heatNorm > 0.38 ? '#ff8c24' : '#00f0ff';
+    ctx.globalAlpha = 0.25 + illumination * 0.75;
     ctx.shadowColor = glowColor;
-    ctx.shadowBlur = 20;
+    ctx.shadowBlur = (locked ? 26 : 16) * illumination;
     ctx.strokeStyle = glowColor;
-    ctx.fillStyle = 'rgba(20, 30, 50, 0.9)';
-    ctx.lineWidth = 2.5;
+    ctx.fillStyle = locked ? 'rgba(0, 240, 255, 0.16)' : 'rgba(10, 14, 26, 0.92)';
+    ctx.lineWidth = locked ? 3 : 2;
 
     ctx.beginPath();
     if (relic.shape === 'blade') {
