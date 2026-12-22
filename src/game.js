@@ -80,15 +80,18 @@ class EmberApertureGame {
   }
 
   spawnNextRelic() {
+    const isLevel1 = this.state.forgedCount === 0;
     const bp = BLUEPRINTS[this.state.forgedCount % BLUEPRINTS.length];
     const tierBoost = Math.floor(this.state.forgedCount / BLUEPRINTS.length) * 0.12;
     this.state.relic = {
-      name: bp.name,
+      name: isLevel1 ? 'TUTORIAL: DUAL NODE' : bp.name,
       shape: bp.shape,
       strikes: 0,
-      strikesNeeded: bp.strikesNeeded,
+      strikesNeeded: isLevel1 ? 2 : bp.strikesNeeded,
     };
-    this.state.ringSpeed = bp.baseSpeed + tierBoost;
+    this.state.ringSpeed = isLevel1 ? 0.45 : bp.baseSpeed + tierBoost;
+    this.state.illuminationRate = isLevel1 ? 0.14 : 0.28;
+    this.rhythm.setBPM(isLevel1 ? 82 : 105);
     this.resetApertureRing();
   }
 
@@ -364,8 +367,10 @@ class EmberApertureGame {
       s.heat = Math.max(10, s.heat - 7.5 * dt);
     }
 
-    // Overheat check
-    if (s.heat >= 99.5) {
+    // Overheat check (disabled in Level 1 tutorial — no charcoal hazards)
+    if (s.forgedCount === 0) {
+      s.heat = Math.min(72, s.heat);
+    } else if (s.heat >= 99.5) {
       s.heat = 72;
       this.handleMiss(this.width * 0.5, this.height * 0.52 - 30, 'OVERHEAT!');
     }
@@ -444,6 +449,49 @@ class EmberApertureGame {
     ctx.restore();
   }
 
+  drawLevel1Tutorial(ctx) {
+    const cx = this.width * 0.5;
+    const cy = this.height * 0.52;
+    const strikes = this.state.relic ? this.state.relic.strikes : 0;
+
+    ctx.save();
+    // Two connected aperture nodes below the anvil
+    const n1x = cx - 64;
+    const n2x = cx + 64;
+    const ny = cy + 148;
+
+    ctx.strokeStyle = 'rgba(0, 240, 255, 0.5)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(n1x, ny);
+    ctx.lineTo(n2x, ny);
+    ctx.stroke();
+
+    [n1x, n2x].forEach((nx, idx) => {
+      const done = idx < strikes;
+      ctx.fillStyle = done ? '#00f0ff' : '#0f172a';
+      ctx.strokeStyle = '#00f0ff';
+      ctx.shadowColor = '#00f0ff';
+      ctx.shadowBlur = done ? 16 : 6;
+      ctx.beginPath();
+      ctx.arc(nx, ny, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    // Clear silhouette capture instructions
+    ctx.shadowBlur = 0;
+    ctx.font = '600 14px "Rajdhani", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#e8f1ff';
+    ctx.fillText(
+      'LEVEL 1 TUTORIAL: Align iris (E/C or Wheel) & press SPACE on the beat to capture both silhouettes!',
+      cx,
+      ny + 30
+    );
+    ctx.restore();
+  }
+
   loop(timestamp) {
     const dt = Math.min(0.05, (timestamp - this.lastTime) / 1000 || 0.016);
     this.lastTime = timestamp;
@@ -461,6 +509,9 @@ class EmberApertureGame {
     this.drawApertureRing(this.ctx);
     if (this.mode === 'playing') {
       this.rhythm.draw(this.ctx, this.width * 0.5, this.height * 0.52);
+      if (this.state.forgedCount === 0) {
+        this.drawLevel1Tutorial(this.ctx);
+      }
     }
     this.particles.draw(this.ctx);
     this.ctx.restore();
