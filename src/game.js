@@ -63,6 +63,7 @@ class EmberApertureGame {
       hammerAnim: 0,
       anvilRecoil: 0,
       levelCompleteAnim: 0,
+      drafts: [],
       relic: null,
       apertureRadius: 180,
       targetRadius: 68,
@@ -96,6 +97,10 @@ class EmberApertureGame {
     this.state.ringSpeed = isLevel1 ? 0.45 : bp.baseSpeed + tierBoost;
     this.state.illuminationRate = isLevel1 ? 0.14 : Math.min(0.48, 0.26 + tier * 0.04);
     this.rhythm.setBPM(isLevel1 ? 82 : Math.min(145, 105 + this.state.forgedCount * 6));
+    this.state.drafts = isLevel1 ? [] : [
+      { x: -180, yOffset: -20, vx: 65 + tier * 12, radius: 58 },
+      { x: 220, yOffset: 10, vx: -(55 + tier * 10), radius: 52 },
+    ];
     this.resetApertureRing();
   }
 
@@ -388,6 +393,20 @@ class EmberApertureGame {
     // Contracting aperture ring & fading silhouette illumination
     s.apertureRadius -= 130 * s.ringSpeed * dt;
     s.illumination = Math.max(0, s.illumination - s.illuminationRate * dt);
+
+    // Moving dying-charcoal drafts (Level 2+)
+    for (const d of s.drafts) {
+      d.x += d.vx * dt;
+      if (d.x > 360) d.x = -360;
+      if (d.x < -360) d.x = 360;
+
+      // Disturb aperture timing & obscure silhouette when overlapping center
+      if (Math.abs(d.x) < d.radius + 32) {
+        s.illumination = Math.max(0, s.illumination - 0.18 * dt);
+        s.apertureRadius += Math.sin(this.rhythm.elapsed * 18) * 28 * dt;
+        s.iris.angle += Math.sign(d.vx) * 0.45 * dt;
+      }
+    }
     if (s.apertureRadius < 18 || s.illumination <= 0) {
       const reason = s.illumination <= 0 ? 'LIGHT FADED' : 'TOO LATE';
       this.handleMiss(this.width * 0.5, this.height * 0.52 - 30, reason);
@@ -459,6 +478,25 @@ class EmberApertureGame {
     ctx.restore();
   }
 
+  drawCharcoalDrafts(ctx) {
+    const cx = this.width * 0.5;
+    const cy = this.height * 0.52 - 28;
+    for (const d of this.state.drafts) {
+      ctx.save();
+      const gx = cx + d.x;
+      const gy = cy + d.yOffset;
+      const grad = ctx.createRadialGradient(gx, gy, 8, gx, gy, d.radius);
+      grad.addColorStop(0, 'rgba(12, 10, 18, 0.85)');
+      grad.addColorStop(0.65, 'rgba(40, 22, 35, 0.55)');
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(gx, gy, d.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
   drawLevel1Tutorial(ctx) {
     const cx = this.width * 0.5;
     const cy = this.height * 0.52;
@@ -519,6 +557,7 @@ class EmberApertureGame {
     this.drawApertureRing(this.ctx);
     if (this.mode === 'playing') {
       this.rhythm.draw(this.ctx, this.width * 0.5, this.height * 0.52);
+      this.drawCharcoalDrafts(this.ctx);
       if (this.state.forgedCount === 0) {
         this.drawLevel1Tutorial(this.ctx);
       }
