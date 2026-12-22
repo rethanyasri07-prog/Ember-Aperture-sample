@@ -32,6 +32,11 @@ export class WorkshopRenderer {
     // 4. Background rotating Aperture Machinery
     this.drawApertureMachinery(ctx, cx, cy, heatNorm, state.combo);
 
+    // 4b. Cinder-hearth iris-focus shutter blades
+    if (state.iris) {
+      this.drawIrisShutter(ctx, cx, cy - 28, state.iris, heatNorm);
+    }
+
     // 5. Animated Futuristic Bellows & Side Conduits
     this.drawBellowsMachinery(ctx, width, height, cx, cy, heatNorm, state.stoking, state.quenchFlash);
 
@@ -218,7 +223,60 @@ export class WorkshopRenderer {
     ctx.restore();
   }
 
-  drawBellowsMachinery(ctx, width, height, cx, cy, heatNorm, stoking, quenchFlash) {
+  drawIrisShutter(ctx, cx, cy, iris, heatNorm) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(iris.angle);
+
+    const bladeCount = 8;
+    const outerR = 138;
+    const innerR = 26 + iris.opening * 84; // 26..110px
+    const edgeColor = iris.locked ? '#00f0ff' : heatNorm > 0.75 ? '#ff2a85' : '#a855f7';
+
+    for (let i = 0; i < bladeCount; i++) {
+      const a = (i * Math.PI * 2) / bladeCount;
+      ctx.save();
+      ctx.rotate(a);
+
+      // Blade body
+      ctx.fillStyle = 'rgba(13, 18, 34, 0.88)';
+      ctx.strokeStyle = 'rgba(168, 85, 247, 0.45)';
+      ctx.lineWidth = 1.5;
+
+      ctx.beginPath();
+      ctx.moveTo(innerR, -14);
+      ctx.lineTo(outerR, -42);
+      ctx.lineTo(outerR, 28);
+      ctx.lineTo(innerR + 8, 22);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Glowing leading edge
+      ctx.shadowColor = edgeColor;
+      ctx.shadowBlur = iris.locked ? 14 : 6;
+      ctx.strokeStyle = edgeColor;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(innerR, -14);
+      ctx.lineTo(innerR + 8, 22);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // Precision focus ring indicator
+    ctx.shadowColor = edgeColor;
+    ctx.shadowBlur = iris.locked ? 18 : 6;
+    ctx.strokeStyle = edgeColor;
+    ctx.lineWidth = iris.locked ? 2.5 : 1.2;
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath();
+    ctx.arc(0, 0, innerR, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.restore();
+  }
     ctx.save();
     const leftX = Math.max(85, cx - 330);
     const rightX = Math.min(width - 85, cx + 330);

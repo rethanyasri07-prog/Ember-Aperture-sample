@@ -64,7 +64,13 @@ class EmberApertureGame {
       apertureRadius: 180,
       targetRadius: 68,
       ringSpeed: 0.75,
+      iris: {
+        angle: 0,
+        opening: 0.5, // 0..1 -> innerR 26..110
+        locked: false,
+      },
     };
+    this.keys = {};
     this.spawnNextRelic();
     this.syncHUD();
   }
@@ -90,6 +96,7 @@ class EmberApertureGame {
     window.addEventListener('resize', () => this.resize());
 
     window.addEventListener('keydown', (e) => {
+      this.keys[e.code] = true;
       if (e.repeat && e.code === 'Space') return;
       if (e.code === 'Space') {
         e.preventDefault();
@@ -106,14 +113,40 @@ class EmberApertureGame {
     });
 
     window.addEventListener('keyup', (e) => {
+      this.keys[e.code] = false;
       if (e.code === 'KeyW' || e.code === 'ArrowUp') {
         this.state.stoking = false;
       }
     });
 
-    this.canvas.addEventListener('pointerdown', () => {
-      if (this.mode === 'playing') this.strike();
+    this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    this.canvas.addEventListener('pointerdown', (e) => {
+      if (this.mode === 'playing' && e.button === 0) this.strike();
     });
+
+    this.canvas.addEventListener('pointermove', (e) => {
+      if (this.mode !== 'playing') return;
+      if (e.buttons & 2) {
+        const cx = this.width * 0.5;
+        const cy = this.height * 0.52 - 28;
+        const dx = e.clientX - cx;
+        const dy = e.clientY - cy;
+        this.state.iris.angle = Math.atan2(dy, dx);
+        const dist = Math.hypot(dx, dy);
+        this.state.iris.opening = Math.max(0, Math.min(1, (dist - 26) / 84));
+      }
+    });
+
+    this.canvas.addEventListener('wheel', (e) => {
+      if (this.mode !== 'playing') return;
+      e.preventDefault();
+      if (e.shiftKey) {
+        this.state.iris.angle += Math.sign(e.deltaY) * 0.14;
+      } else {
+        this.state.iris.opening = Math.max(0, Math.min(1, this.state.iris.opening - Math.sign(e.deltaY) * 0.05));
+      }
+    }, { passive: false });
 
     document.getElementById('btn-start').addEventListener('click', () => this.startGame());
     document.getElementById('btn-resume').addEventListener('click', () => this.togglePause());
@@ -192,10 +225,11 @@ class EmberApertureGame {
     const diff = Math.abs(s.apertureRadius - s.targetRadius);
     const inOptimalHeat = s.heat >= 40 && s.heat <= 75;
     const heatMult = inOptimalHeat ? 1.5 : 1.0;
+    const focusMult = s.iris.locked ? 1.25 : 1.0;
 
     if (diff <= 14) {
       // PERFECT
-      const pts = Math.round(150 * s.combo * heatMult);
+      const pts = Math.round(150 * s.combo * heatMult * focusMult);
       s.score += pts;
       s.combo = Math.min(12, s.combo + 1);
       s.maxCombo = Math.max(s.maxCombo, s.combo);
@@ -274,6 +308,23 @@ class EmberApertureGame {
     const s = this.state;
     this.workshop.update(dt);
     this.particles.update(dt, this.width, this.height);
+
+    // Iris-focus shutter blade controls (keyboard)
+    if (this.keys['KeyA'] || this.keys['ArrowLeft']) {
+      s.iris.angle -= 2.4 * dt;
+    }
+    if (this.keys['KeyD'] || this.keys['ArrowRight']) {
+      s.iris.angle += 2.4 * dt;
+    }
+    if (this.keys['KeyE'] || this.keys['PageUp']) {
+      s.iris.opening = Math.min(1, s.iris.opening + 0.75 * dt);
+    }
+    if (this.keys['KeyC'] || this.keys['PageDown']) {
+      s.iris.opening = Math.max(0, s.iris.opening - 0.75 * dt);
+    }
+
+    const irisRadius = 26 + s.iris.opening * 84;
+    s.iris.locked = Math.abs(irisRadius - s.targetRadius) <= 12;
 
     // Decay animations
     if (s.hammerAnim > 0) s.hammerAnim = Math.max(0, s.hammerAnim - dt * 4.5);
