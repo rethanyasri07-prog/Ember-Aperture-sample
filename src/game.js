@@ -85,6 +85,9 @@ class EmberApertureGame {
       },
     };
     this.keys = {};
+    this.rhythm.elapsed = 0;
+    this.rhythm.beatIndex = 0;
+    this.rhythm.lastShutterBeat = -1;
     this.spawnNextRelic();
     this.syncHUD();
   }
@@ -382,7 +385,11 @@ class EmberApertureGame {
     const s = this.state;
     this.workshop.update(dt);
     this.particles.update(dt, this.width, this.height);
+    const prevBeat = this.rhythm.beatIndex;
     this.rhythm.update(dt);
+    if (this.rhythm.beatIndex > prevBeat) {
+      this.audio.playBeatTick();
+    }
 
     // Iris-focus shutter blade controls (keyboard)
     if (this.keys['KeyA'] || this.keys['ArrowLeft']) {
