@@ -14,71 +14,165 @@ export class WorkshopRenderer {
     const cy = height * 0.52;
     const heatNorm = Math.max(0, Math.min(1, state.heat / 100));
 
-    // 1. Deep cyber-forge background gradient
-    const bgGrad = ctx.createRadialGradient(cx, cy, 40, cx, cy, Math.max(width, height) * 0.75);
-    bgGrad.addColorStop(0, `rgba(22, 32, 56, 1)`);
-    bgGrad.addColorStop(0.55, '#0b101d');
-    bgGrad.addColorStop(1, '#05070c');
+    // 1. Deep mysterious cyber-forge background gradient with violet undertones
+    const bgGrad = ctx.createRadialGradient(cx, cy - 30, 40, cx, cy, Math.max(width, height) * 0.8);
+    bgGrad.addColorStop(0, '#18223d');
+    bgGrad.addColorStop(0.45, '#0e1326');
+    bgGrad.addColorStop(0.8, '#080917');
+    bgGrad.addColorStop(1, '#04050b');
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, width, height);
 
-    // 2. Subtle architectural grid & structural trusses
+    // 2. Metallic architecture, cyan energy pipes, and violet reflections
     this.drawArchitecture(ctx, width, height, cx, cy, heatNorm);
 
-    // 3. Background rotating Aperture Machinery
+    // 3. Luminous perspective floor
+    this.drawLuminousFloor(ctx, width, height, cx, cy, heatNorm);
+
+    // 4. Background rotating Aperture Machinery
     this.drawApertureMachinery(ctx, cx, cy, heatNorm, state.combo);
 
-    // 4. Side Plasma Conduits & Cryo Vents
-    this.drawSideMachinery(ctx, width, height, cx, cy, heatNorm, state.stoking, state.quenchFlash);
+    // 5. Animated Futuristic Bellows & Side Conduits
+    this.drawBellowsMachinery(ctx, width, height, cx, cy, heatNorm, state.stoking, state.quenchFlash);
 
-    // 5. Central Magnetic Anvil
+    // 6. Mysterious volumetric mist & light shafts
+    this.drawAtmosphere(ctx, width, height, cx, cy, heatNorm);
+
+    // 7. Central Magnetic Anvil
     this.drawAnvil(ctx, cx, cy, heatNorm, state.anvilRecoil);
 
-    // 6. Active Relic being forged on the anvil
+    // 8. Active Relic being forged on the anvil
     if (state.relic) {
       this.drawRelic(ctx, cx, cy - 28 + state.anvilRecoil * 0.5, state.relic, heatNorm);
     }
 
-    // 7. Kinetic Hammer Arm
+    // 9. Kinetic Hammer Arm
     this.drawHammer(ctx, cx, cy - 34, state.hammerAnim);
   }
 
   drawArchitecture(ctx, width, height, cx, cy, heatNorm) {
     ctx.save();
-    ctx.strokeStyle = 'rgba(0, 240, 255, 0.05)';
-    ctx.lineWidth = 1;
 
-    const step = 64;
-    for (let x = (cx % step); x < width; x += step) {
+    // Metallic wall panels
+    const panelW = 140;
+    for (let x = 0; x < width; x += panelW) {
+      ctx.fillStyle = (Math.floor(x / panelW) % 2 === 0) ? 'rgba(14, 20, 36, 0.55)' : 'rgba(10, 14, 26, 0.55)';
+      ctx.fillRect(x, 0, panelW - 2, cy + 120);
+      ctx.strokeStyle = 'rgba(138, 43, 226, 0.12)'; // subtle violet seam
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x, 0, panelW - 2, cy + 120);
+    }
+
+    // Overhead metallic trusses
+    ctx.fillStyle = '#0c1120';
+    ctx.fillRect(0, 0, width, 54);
+    ctx.strokeStyle = 'rgba(0, 240, 255, 0.16)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 54);
+    ctx.lineTo(width, 54);
+    ctx.stroke();
+
+    // Diagonal structural steel beams with violet edge reflection
+    ctx.strokeStyle = '#12192e';
+    ctx.lineWidth = 22;
+    ctx.beginPath();
+    ctx.moveTo(0, height * 0.12);
+    ctx.lineTo(cx - 270, cy + 85);
+    ctx.moveTo(width, height * 0.12);
+    ctx.lineTo(cx + 270, cy + 85);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(168, 85, 247, 0.25)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, height * 0.12 + 11);
+    ctx.lineTo(cx - 270, cy + 96);
+    ctx.moveTo(width, height * 0.12 + 11);
+    ctx.lineTo(cx + 270, cy + 96);
+    ctx.stroke();
+
+    // Glowing cyan energy pipes running along the upper walls toward the center
+    const pulse = 0.65 + 0.35 * Math.sin(this.time * 3.2);
+    ctx.shadowColor = '#00f0ff';
+    ctx.shadowBlur = 14 * pulse;
+    ctx.strokeStyle = `rgba(0, 240, 255, ${0.45 + 0.35 * pulse})`;
+    ctx.lineWidth = 4;
+
+    // Left cyan pipe
+    ctx.beginPath();
+    ctx.moveTo(0, 92);
+    ctx.lineTo(cx - 340, 92);
+    ctx.lineTo(cx - 290, 150);
+    ctx.lineTo(cx - 290, cy - 30);
+    ctx.stroke();
+
+    // Right cyan pipe
+    ctx.beginPath();
+    ctx.moveTo(width, 92);
+    ctx.lineTo(cx + 340, 92);
+    ctx.lineTo(cx + 290, 150);
+    ctx.lineTo(cx + 290, cy - 30);
+    ctx.stroke();
+
+    // Traveling energy nodes along the pipes
+    const nodeT = (this.time * 0.45) % 1;
+    ctx.fillStyle = '#e0ffff';
+    ctx.beginPath();
+    ctx.arc((cx - 340) * nodeT, 92, 4, 0, Math.PI * 2);
+    ctx.arc(width - (width - (cx + 340)) * nodeT, 92, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  drawLuminousFloor(ctx, width, height, cx, cy, heatNorm) {
+    ctx.save();
+    const floorY = cy + 115;
+    const floorH = height - floorY;
+
+    // Base luminous floor gradient with violet & cyan reflections
+    const floorGrad = ctx.createLinearGradient(0, floorY, 0, height);
+    floorGrad.addColorStop(0, `rgba(139, 92, 246, ${0.18 + heatNorm * 0.08})`);
+    floorGrad.addColorStop(0.35, 'rgba(15, 23, 42, 0.92)');
+    floorGrad.addColorStop(1, '#04060d');
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, floorY, width, floorH);
+
+    // Horizon glow line
+    ctx.shadowColor = '#a855f7';
+    ctx.shadowBlur = 16;
+    ctx.strokeStyle = 'rgba(0, 240, 255, 0.35)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, floorY);
+    ctx.lineTo(width, floorY);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Perspective grid lines on the floor
+    ctx.strokeStyle = 'rgba(0, 240, 255, 0.14)';
+    ctx.lineWidth = 1;
+    const numCols = 14;
+    for (let i = -numCols; i <= numCols; i++) {
+      const topX = cx + i * 55;
+      const botX = cx + i * 165;
       ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, height);
+      ctx.moveTo(topX, floorY);
+      ctx.lineTo(botX, height);
       ctx.stroke();
     }
-    for (let y = (cy % step); y < height; y += step) {
+
+    // Horizontal luminous floor seams
+    for (let r = 1; r <= 5; r++) {
+      const t = Math.pow(r / 5, 1.6);
+      const y = floorY + floorH * t;
+      ctx.strokeStyle = `rgba(168, 85, 247, ${0.22 * (1 - t * 0.5)})`;
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(width, y);
       ctx.stroke();
     }
-
-    // Diagonal support beams
-    ctx.strokeStyle = 'rgba(18, 28, 48, 0.9)';
-    ctx.lineWidth = 18;
-    ctx.beginPath();
-    ctx.moveTo(0, height * 0.15);
-    ctx.lineTo(cx - 260, cy + 40);
-    ctx.moveTo(width, height * 0.15);
-    ctx.lineTo(cx + 260, cy + 40);
-    ctx.stroke();
-
-    // Neon floor reflection
-    const floorY = cy + 120;
-    const floorGrad = ctx.createLinearGradient(0, floorY, 0, height);
-    floorGrad.addColorStop(0, `rgba(255, 140, 36, ${0.06 + heatNorm * 0.12})`);
-    floorGrad.addColorStop(1, 'rgba(5, 7, 12, 0.95)');
-    ctx.fillStyle = floorGrad;
-    ctx.fillRect(0, floorY, width, height - floorY);
 
     ctx.restore();
   }
@@ -124,15 +218,104 @@ export class WorkshopRenderer {
     ctx.restore();
   }
 
-  drawSideMachinery(ctx, width, height, cx, cy, heatNorm, stoking, quenchFlash) {
+  drawBellowsMachinery(ctx, width, height, cx, cy, heatNorm, stoking, quenchFlash) {
     ctx.save();
-    const leftX = Math.max(70, cx - 320);
-    const rightX = Math.min(width - 70, cx + 320);
+    const leftX = Math.max(85, cx - 330);
+    const rightX = Math.min(width - 85, cx + 330);
 
-    // Left: Plasma Furnace Conduit
-    this.drawConduit(ctx, leftX, cy + 40, stoking ? '#ff8c24' : '#ff5e00', 0.4 + heatNorm * 0.6);
-    // Right: Cryo-Quench Condenser
-    this.drawConduit(ctx, rightX, cy + 40, '#00f0ff', quenchFlash > 0 ? 1 : 0.35);
+    // Animated bellows compression (faster & deeper when stoking)
+    const pumpSpeed = stoking ? 6.5 : 2.2;
+    const pumpPhase = Math.sin(this.time * pumpSpeed);
+    const squeeze = 0.5 + 0.5 * pumpPhase; // 0..1
+
+    // Left Bellows & Plasma Conduit
+    this.drawBellowsUnit(ctx, leftX, cy + 20, 1, squeeze, stoking ? '#ff8c24' : '#00f0ff');
+    this.drawConduit(ctx, leftX - 58, cy + 40, stoking ? '#ff8c24' : '#ff5e00', 0.4 + heatNorm * 0.6);
+
+    // Right Bellows & Cryo Condenser
+    this.drawBellowsUnit(ctx, rightX, cy + 20, -1, 1 - squeeze, quenchFlash > 0 ? '#00f0ff' : '#a855f7');
+    this.drawConduit(ctx, rightX + 58, cy + 40, '#00f0ff', quenchFlash > 0 ? 1 : 0.35);
+
+    ctx.restore();
+  }
+
+  drawBellowsUnit(ctx, x, y, dir, squeeze, glowColor) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(dir, 1);
+
+    const bellowsW = 46 + squeeze * 28;
+    const pleats = 4;
+    const pleatW = bellowsW / pleats;
+
+    // Nozzle pointing toward central forge
+    ctx.fillStyle = '#162038';
+    ctx.strokeStyle = glowColor;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(bellowsW, -12);
+    ctx.lineTo(bellowsW + 26, -6);
+    ctx.lineTo(bellowsW + 26, 6);
+    ctx.lineTo(bellowsW, 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Accordion pleats
+    ctx.fillStyle = '#0d1426';
+    ctx.strokeStyle = 'rgba(0, 240, 255, 0.35)';
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < pleats; i++) {
+      const px = i * pleatW;
+      ctx.beginPath();
+      ctx.moveTo(px, -36);
+      ctx.lineTo(px + pleatW * 0.5, -44);
+      ctx.lineTo(px + pleatW, -36);
+      ctx.lineTo(px + pleatW, 36);
+      ctx.lineTo(px + pleatW * 0.5, 44);
+      ctx.lineTo(px, 36);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Glowing energy core seam on bellows
+    ctx.shadowColor = glowColor;
+    ctx.shadowBlur = 12;
+    ctx.strokeStyle = glowColor;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(4, 0);
+    ctx.lineTo(bellowsW - 4, 0);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  drawAtmosphere(ctx, width, height, cx, cy, heatNorm) {
+    ctx.save();
+    // Mysterious volumetric light shafts from overhead vents
+    const shaftGrad = ctx.createLinearGradient(cx, 0, cx, cy + 120);
+    shaftGrad.addColorStop(0, 'rgba(0, 240, 255, 0.08)');
+    shaftGrad.addColorStop(0.6, 'rgba(168, 85, 247, 0.04)');
+    shaftGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = shaftGrad;
+
+    ctx.beginPath();
+    ctx.moveTo(cx - 120, 0);
+    ctx.lineTo(cx + 120, 0);
+    ctx.lineTo(cx + 260, cy + 120);
+    ctx.lineTo(cx - 260, cy + 120);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle drifting violet mist near the luminous floor
+    const mistY = cy + 95 + Math.sin(this.time * 0.8) * 6;
+    const mistGrad = ctx.createRadialGradient(cx, mistY, 30, cx, mistY, width * 0.45);
+    mistGrad.addColorStop(0, `rgba(168, 85, 247, ${0.08 + heatNorm * 0.05})`);
+    mistGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = mistGrad;
+    ctx.fillRect(0, cy + 40, width, 160);
 
     ctx.restore();
   }
