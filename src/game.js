@@ -2,6 +2,7 @@ import { ForgeAudio } from './audio.js';
 import { ParticleSystem } from './particles.js';
 import { WorkshopRenderer } from './workshop.js';
 import { RhythmEngine } from './rhythm.js';
+import { resolveDraftCollision } from './physics.js';
 
 const BLUEPRINTS = [
   { name: 'PLASMA BLADE', shape: 'blade', strikesNeeded: 4, baseSpeed: 0.72 },
@@ -429,7 +430,7 @@ class EmberApertureGame {
       if (d.x < -360) d.x = 360;
 
       // Disturb aperture timing & obscure silhouette when overlapping center
-      if (Math.abs(d.x) < d.radius + 32) {
+      if (resolveDraftCollision(d, 32)) {
         s.illumination = Math.max(0, s.illumination - 0.18 * dt);
         s.apertureRadius += Math.sin(this.rhythm.elapsed * 18) * 28 * dt;
         s.iris.angle += Math.sign(d.vx) * 0.45 * dt;

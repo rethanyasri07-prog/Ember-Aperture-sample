@@ -1,4 +1,5 @@
 // Futuristic Cyber-Forge Workshop Renderer
+import { stepGearPhysics } from './physics.js';
 
 export class WorkshopRenderer {
   constructor() {
@@ -20,14 +21,7 @@ export class WorkshopRenderer {
 
   update(dt) {
     this.time += dt;
-    // Decay extra momentum smoothly toward ambient idle
-    this.ringMomentum *= Math.pow(0.18, dt);
-
-    for (const g of this.gears) {
-      const targetVel = 0.35 * Math.sign(g.ratio) + this.ringMomentum * g.ratio;
-      g.vel += (targetVel - g.vel) * Math.min(1, dt * 8);
-      g.angle += g.vel * dt;
-    }
+    this.ringMomentum = stepGearPhysics(this.gears, this.ringMomentum, dt);
   }
 
   draw(ctx, width, height, state) {
