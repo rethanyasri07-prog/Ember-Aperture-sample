@@ -62,6 +62,7 @@ class EmberApertureGame {
       quenchFlash: 0,
       hammerAnim: 0,
       anvilRecoil: 0,
+      levelCompleteAnim: 0,
       relic: null,
       apertureRadius: 180,
       targetRadius: 68,
@@ -82,16 +83,19 @@ class EmberApertureGame {
   spawnNextRelic() {
     const isLevel1 = this.state.forgedCount === 0;
     const bp = BLUEPRINTS[this.state.forgedCount % BLUEPRINTS.length];
-    const tierBoost = Math.floor(this.state.forgedCount / BLUEPRINTS.length) * 0.12;
+    const tier = Math.floor(this.state.forgedCount / BLUEPRINTS.length);
+    const tierBoost = tier * 0.12;
     this.state.relic = {
       name: isLevel1 ? 'TUTORIAL: DUAL NODE' : bp.name,
       shape: bp.shape,
       strikes: 0,
-      strikesNeeded: isLevel1 ? 2 : bp.strikesNeeded,
+      strikesNeeded: isLevel1 ? 2 : 3, // 3 capture targets on Level 2+
+      targets: isLevel1 ? [68, 68] : [52, 72, 92],
     };
+    this.state.targetRadius = this.state.relic.targets[0];
     this.state.ringSpeed = isLevel1 ? 0.45 : bp.baseSpeed + tierBoost;
-    this.state.illuminationRate = isLevel1 ? 0.14 : 0.28;
-    this.rhythm.setBPM(isLevel1 ? 82 : 105);
+    this.state.illuminationRate = isLevel1 ? 0.14 : Math.min(0.48, 0.26 + tier * 0.04);
+    this.rhythm.setBPM(isLevel1 ? 82 : Math.min(145, 105 + this.state.forgedCount * 6));
     this.resetApertureRing();
   }
 
@@ -240,8 +244,9 @@ class EmberApertureGame {
     const rhythmTiming = this.rhythm.evaluateTiming();
 
     if (diff <= 14 && s.illumination > 0.15) {
-      // PERFECT SHARP SILHOUETTE CAPTURE
-      const pts = Math.round(150 * s.combo * heatMult * focusMult * illumMult * rhythmTiming.mult);
+      // PRECISION SILHOUETTE CAPTURE
+      const pinpointMult = diff <= 6 ? 1.35 : 1.0;
+      const pts = Math.round(150 * s.combo * heatMult * focusMult * illumMult * rhythmTiming.mult * pinpointMult);
       s.score += pts;
       s.combo = Math.min(12, s.combo + 1);
       s.maxCombo = Math.max(s.maxCombo, s.combo);
@@ -252,7 +257,7 @@ class EmberApertureGame {
       this.audio.playStrike('perfect');
       this.particles.spawnSparks(cx, cy, 38, '#ff8c24', 1.25);
       this.particles.spawnRing(cx, cy, '#00f0ff', 170);
-      const label = s.iris.locked ? `SHARP CAPTURE +${pts}` : `PERFECT +${pts}`;
+      const label = diff <= 6 ? `PINPOINT +${pts}` : s.iris.locked ? `SHARP CAPTURE +${pts}` : `PERFECT +${pts}`;
       this.particles.spawnText(cx, cy - 55, label, '#00f0ff');
     } else if (diff <= 30) {
       // GOOD
@@ -273,11 +278,15 @@ class EmberApertureGame {
     if (s.relic.strikes >= s.relic.strikesNeeded) {
       s.forgedCount += 1;
       s.score += 300 * s.combo;
+      s.levelCompleteAnim = 1.1;
       this.audio.playComplete();
-      this.particles.spawnRing(cx, cy, '#00f0ff', 240);
-      this.particles.spawnText(cx, cy - 90, `${s.relic.name} FORGED!`, '#00f0ff');
+      this.particles.spawnRing(cx, cy, '#00f0ff', 260);
+      this.particles.spawnRing(cx, cy, '#a855f7', 190);
+      this.particles.spawnSparks(cx, cy, 45, '#00f0ff', 1.4);
+      this.particles.spawnText(cx, cy - 90, `${s.relic.name} COMPLETE!`, '#00f0ff');
       this.spawnNextRelic();
     } else {
+      s.targetRadius = s.relic.targets[s.relic.strikes % s.relic.targets.length];
       this.resetApertureRing();
     }
 
@@ -358,6 +367,7 @@ class EmberApertureGame {
     if (s.hammerAnim > 0) s.hammerAnim = Math.max(0, s.hammerAnim - dt * 4.5);
     if (s.anvilRecoil > 0) s.anvilRecoil = Math.max(0, s.anvilRecoil - dt * 45);
     if (s.quenchFlash > 0) s.quenchFlash = Math.max(0, s.quenchFlash - dt);
+    if (s.levelCompleteAnim > 0) s.levelCompleteAnim = Math.max(0, s.levelCompleteAnim - dt);
     if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 38);
 
     // Thermal simulation
@@ -511,6 +521,18 @@ class EmberApertureGame {
       this.rhythm.draw(this.ctx, this.width * 0.5, this.height * 0.52);
       if (this.state.forgedCount === 0) {
         this.drawLevel1Tutorial(this.ctx);
+      }
+      if (this.state.levelCompleteAnim > 0) {
+        const a = Math.min(1, this.state.levelCompleteAnim);
+        this.ctx.save();
+        this.ctx.globalAlpha = a;
+        this.ctx.font = '900 32px "Orbitron", sans-serif';
+        this.ctx.textAlign = 'center';
+        this.ctx.shadowColor = '#00f0ff';
+        this.ctx.shadowBlur = 24;
+        this.ctx.fillStyle = '#00f0ff';
+        this.ctx.fillText('LEVEL COMPLETE', this.width * 0.5, this.height * 0.52 - 140);
+        this.ctx.restore();
       }
     }
     this.particles.draw(this.ctx);
